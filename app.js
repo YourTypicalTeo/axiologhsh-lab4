@@ -224,7 +224,7 @@ function ftiakseKartes(aithouses, epilogi) {
 
 /* ---------- 5. Σελίδα κράτησης (kratisi.html) ---------- */
 
-function selidaKratisis() {
+async function selidaKratisis() {
   const params = new URLSearchParams(location.search);
   const room = params.get("room") || "";
   const date = params.get("date") || "";
@@ -254,34 +254,41 @@ function selidaKratisis() {
   document.getElementById("epilogi").textContent = perigrafi;
 
   const forma = document.getElementById("forma-kratisis");
-  const pedioOnomatos = document.getElementById("onoma");
-  const pedioEmail = document.getElementById("email");
+  const stoixeiaXristi = document.getElementById("stoixeia-xristi");
+  const koumpi = document.getElementById("koumpi-kratisis");
   const minimaServer = document.getElementById("minima-server");
+
+  const user = await currentUser;
+  stoixeiaXristi.textContent = "";
+  if (user) {
+    stoixeiaXristi.textContent = `Η κράτηση γίνεται στο όνομα: ${user.name} (${user.email}).`;
+    koumpi.disabled = false;
+  } else {
+    const link = document.createElement("a");
+    link.href = loginLink();
+    link.textContent = "Σύνδεση ή εγγραφή";
+    stoixeiaXristi.append("Για να ολοκληρώσετε την κράτηση απαιτείται ", link, ".");
+    koumpi.disabled = true;
+  }
 
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!user) {
+      location.href = loginLink();
+      return;
+    }
     minimaServer.textContent = "";
 
-    const name = pedioOnomatos.value.trim();
-    const email = pedioEmail.value.trim();
-    const purpose = document.getElementById("skopos").value;
+    const apantisi = await steileAitima("POST", "api/bookings", { room, date, time });
+    if (apantisi.status === 401) {
+      location.href = loginLink();
+      return;
+    }
 
-    // Έλεγχοι πεδίων: το μήνυμα εμφανίζεται κάτω από το πεδίο και το focus πάει στο πρώτο λάθος.
-    const lathosOnomatos = name ? "" : "Συμπληρώστε ονοματεπώνυμο.";
-    const lathosEmail = !email
-      ? "Συμπληρώστε email."
-      : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "Το email δεν είναι έγκυρο, π.χ. it2xxxx@hua.gr.");
-    sfalmaPediou(pedioOnomatos, lathosOnomatos);
-    sfalmaPediou(pedioEmail, lathosEmail);
-    if (lathosOnomatos) { pedioOnomatos.focus(); return; }
-    if (lathosEmail) { pedioEmail.focus(); return; }
-
-    const apantisi = await steileAitima("POST", "api/bookings", { room, date, time, name, email, purpose });
     let kodikos;
     if (apantisi.ok) {
       kodikos = apantisi.data.code;
     } else if (apantisi.server) {
-      // 400 ή 409: το μήνυμα του server κάτω από τη φόρμα
       minimaServer.textContent = apantisi.data.error || "Κάτι πήγε στραβά.";
       return;
     } else {
@@ -290,7 +297,7 @@ function selidaKratisis() {
     }
 
     document.getElementById("epivevaiosi-keimeno").textContent =
-      `Η κράτηση για ${name} καταχωρίστηκε: ${perigrafi}. Κωδικός: ${kodikos}.`;
+      `Η κράτηση για ${user.name} καταχωρίστηκε: ${perigrafi}. Κωδικός: ${kodikos}.`;
     document.getElementById("tmima-formas").hidden = true;
     document.getElementById("epivevaiosi").hidden = false;
     document.title = "Η κράτηση ολοκληρώθηκε – Κρατήσεις αιθουσών μελέτης";
@@ -298,18 +305,26 @@ function selidaKratisis() {
   });
 }
 
+
 /* ---------- 6. Σελίδα «Οι κρατήσεις» (kratiseis.html) ---------- */
 
-// Φέρνει τις κρατήσεις από τον server και ξαναγεμίζει τον πίνακα.
-// Καλέστε την ξανά όταν αλλάξει κάτι, π.χ. μετά από ακύρωση.
 async function fortoseKratiseis() {
   const soma = document.getElementById("soma-pinaka");
   const minima = document.getElementById("minima-pinaka");
   if (!soma) return; // δεν είμαστε στη σελίδα kratiseis.html
 
   let kratiseis;
-  const apantisi = await steileAitima("GET", "api/bookings");
-  if (apantisi.ok) {
+  const apantisi = await steileAitima("GET", "api/my-bookings");
+  if (apantisi.status === 401) {
+    soma.textContent = "";
+    minima.textContent = "";
+    minima.classList.remove("epitixia", "lathos");
+    const link = document.createElement("a");
+    link.href = loginLink();
+    link.textContent = "Συνδεθείτε";
+    minima.append(link, " για να δείτε τις κρατήσεις σας.");
+    return;
+  } else if (apantisi.ok) {
     kratiseis = apantisi.data;
   } else if (apantisi.server) {
     soma.textContent = "";
@@ -321,17 +336,45 @@ async function fortoseKratiseis() {
   }
 
   soma.textContent = "";
-  deixeMinima(minima, kratiseis.length ? "" : "Δεν υπάρχουν κρατήσεις ακόμη.");
+  deixeMinima(minima, kratiseis.length ? "" : "Δεν έχετε κρατήσεις ακόμη.");
   kratiseis.forEach((k) => {
     const tr = document.createElement("tr");
-    [k.code, k.room, imerominiaGiaEmfanisi(k.date), k.time, k.name].forEach((timi) => {
+    [k.code, k.room, imerominiaGiaEmfanisi(k.date), k.time].forEach((timi) => {
       const td = document.createElement("td");
       td.textContent = timi;
       tr.appendChild(td);
     });
+
+    const tdEnergeia = document.createElement("td");
+    const koumpiAkyrosis = document.createElement("button");
+    koumpiAkyrosis.type = "button";
+    koumpiAkyrosis.className = "koumpi";
+    koumpiAkyrosis.textContent = "Ακύρωση";
+    koumpiAkyrosis.style.background = "var(--lathos)";
+    koumpiAkyrosis.style.padding = "0.35rem 0.75rem";
+    koumpiAkyrosis.style.minHeight = "auto";
+
+    koumpiAkyrosis.addEventListener("click", async () => {
+      if (!confirm(`Να ακυρωθεί η κράτηση ${k.code};`)) return;
+      const del = await steileAitima("DELETE", "api/bookings/" + encodeURIComponent(k.code));
+      if (del.status === 401) {
+        location.href = loginLink();
+        return;
+      }
+      if (del.ok) {
+        await fortoseKratiseis();
+        deixeMinima(minima, del.data.message || "Η κράτηση ακυρώθηκε.", "epitixia");
+      } else {
+        deixeMinima(minima, del.data.error || "Δεν ήταν δυνατή η ακύρωση.", "lathos");
+      }
+    });
+
+    tdEnergeia.appendChild(koumpiAkyrosis);
+    tr.appendChild(tdEnergeia);
     soma.appendChild(tr);
   });
 }
+
 
 /* ---------- 7. Εκκίνηση ---------- */
 
@@ -340,14 +383,6 @@ if (document.body.dataset.page === "kratisi") selidaKratisis();
 if (document.body.dataset.page === "kratiseis") fortoseKratiseis();
 
 /* ---------- 8. Νέες λειτουργίες ----------
-
-   Προσθέστε τον κώδικά σας από εδώ και κάτω.
-   Το app.js φορτώνεται σε όλες τις σελίδες: ελέγξτε ότι υπάρχει
-   το στοιχείο πριν του βάλετε addEventListener, π.χ.
-     const forma = document.getElementById("...");
-     if (forma) { forma.addEventListener("submit", ...); }
-   Μπορείτε να χρησιμοποιήσετε τις steileAitima, deixeMinima
-   και fortoseKratiseis. */
 
 /* Αλλαγή ημέρας ή ώρας (kratiseis.html) */
 const formaAllagis = document.getElementById("forma-allagis");
@@ -358,72 +393,35 @@ if (formaAllagis) {
   formaAllagis.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pedioKodikou = document.getElementById("allagi-kodikos");
-    const pedioEmail = document.getElementById("allagi-email");
     const pedioOras = document.getElementById("allagi-ora");
     const minima = document.getElementById("minima-allagis");
     deixeMinima(minima, "");
 
     const kodikos = pedioKodikou.value.trim();
-    const email = pedioEmail.value.trim();
     const date = pedioNeasImeras.value;
     const time = pedioOras.value;
 
     const lathosKodikou = kodikos ? "" : "Συμπληρώστε τον κωδικό κράτησης.";
-    const lathosEmail = email ? "" : "Συμπληρώστε το email της κράτησης.";
     const lathosImeras = elegxosImeras(date);
     sfalmaPediou(pedioKodikou, lathosKodikou);
-    sfalmaPediou(pedioEmail, lathosEmail);
     sfalmaPediou(pedioNeasImeras, lathosImeras);
     if (lathosKodikou) { pedioKodikou.focus(); return; }
-    if (lathosEmail) { pedioEmail.focus(); return; }
     if (lathosImeras) { pedioNeasImeras.focus(); return; }
 
-    const apantisi = await steileAitima("PUT", "api/bookings/" + encodeURIComponent(kodikos), { email, date, time });
+    const apantisi = await steileAitima("PUT", "api/bookings/" + encodeURIComponent(kodikos), { date, time });
+    if (apantisi.status === 401) {
+      location.href = loginLink();
+      return;
+    }
     if (apantisi.ok) {
-      deixeMinima(minima, apantisi.data.message || "Η κράτηση άλλαξε.", "epitixia");
       formaAllagis.reset();
-      fortoseKratiseis();
+      await fortoseKratiseis();
+      deixeMinima(minima, apantisi.data.message || "Η κράτηση άλλαξε.", "epitixia");
     } else if (apantisi.server) {
-      // 400, 403, 404 ή 409: το μήνυμα του server
       deixeMinima(minima, apantisi.data.error || "Κάτι πήγε στραβά.", "lathos");
     } else {
       deixeEpideixi();
       deixeMinima(minima, apantisi.data.error || "Η αλλαγή δεν γίνεται στη λειτουργία επίδειξης.", "lathos");
-    }
-  });
-}
-/* Ακύρωση κράτησης (kratiseis.html) */
-const formaAkyrosis = document.getElementById("forma-akyrosis");
-if (formaAkyrosis) {
-  formaAkyrosis.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const pedioKodikou = document.getElementById("akyrosi-kodikos");
-    const pedioEmail = document.getElementById("akyrosi-email");
-    const minima = document.getElementById("minima-akyrosis");
-    deixeMinima(minima, "");
-
-    const kodikos = pedioKodikou.value.trim();
-    const email = pedioEmail.value.trim();
-
-    const lathosKodikou = kodikos ? "" : "Συμπληρώστε τον κωδικό κράτησης.";
-    const lathosEmail = email ? "" : "Συμπληρώστε το email της κράτησης.";
-    sfalmaPediou(pedioKodikou, lathosKodikou);
-    sfalmaPediou(pedioEmail, lathosEmail);
-    if (lathosKodikou) { pedioKodikou.focus(); return; }
-    if (lathosEmail) { pedioEmail.focus(); return; }
-
-    // encodeURIComponent: ο κωδικός έχει ελληνικά (ΚΡ-4821) και μπαίνει μέσα στη διεύθυνση.
-    const apantisi = await steileAitima("DELETE", "api/bookings/" + encodeURIComponent(kodikos), { email });
-    if (apantisi.ok) {
-      deixeMinima(minima, apantisi.data.message || "Η κράτηση ακυρώθηκε.", "epitixia");
-      formaAkyrosis.reset();
-      fortoseKratiseis();
-    } else if (apantisi.server) {
-      // 400, 403 ή 404: το μήνυμα του server
-      deixeMinima(minima, apantisi.data.error || "Κάτι πήγε στραβά.", "lathos");
-    } else {
-      deixeEpideixi();
-      deixeMinima(minima, apantisi.data.error || "Η ακύρωση δεν γίνεται στη λειτουργία επίδειξης.", "lathos");
     }
   });
 }
