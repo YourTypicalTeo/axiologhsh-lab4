@@ -45,58 +45,58 @@
       </div>
       <p id="minima-pinaka" class="minima" role="status"></p>
     </section>
-
-    <section class="panel" aria-labelledby="titlos-allagis">
-      <h2 id="titlos-allagis">Αλλαγή ημέρας ή ώρας</h2>
-      <form id="forma-allagis" novalidate>
-        <div>
-          <label for="allagi-kodikos">Κωδικός κράτησης</label>
-          <input type="text" id="allagi-kodikos" name="code" placeholder="π.χ. ΚΡ-4821" required>
-          <p id="allagi-kodikos-sfalma" class="sfalma"></p>
-        </div>
-        <div>
-          <label for="allagi-email">Email</label>
-          <input type="email" id="allagi-email" name="email" required>
-          <p id="allagi-email-sfalma" class="sfalma"></p>
-        </div>
-        <div>
-          <label for="allagi-imera">Νέα ημερομηνία</label>
-          <input type="date" id="allagi-imera" name="date" required>
-          <p id="allagi-imera-sfalma" class="sfalma"></p>
-        </div>
-        <div>
-          <label for="allagi-ora">Νέα ώρα</label>
-          <select id="allagi-ora" name="time" required>
-            <option value="09:00">09:00</option>
-            <option value="10:00">10:00</option>
-            <option value="11:00">11:00</option>
-            <option value="12:00">12:00</option>
-            <option value="13:00">13:00</option>
-            <option value="14:00">14:00</option>
-            <option value="15:00">15:00</option>
-            <option value="16:00">16:00</option>
-          </select>
-          <p id="allagi-ora-sfalma" class="sfalma"></p>
-        </div>
-        <button type="submit" class="koumpi">Αλλαγή</button>
-        <p id="minima-allagis" class="minima" role="status"></p>
-      </form>
-    </section>
-
-    <section class="panel" aria-labelledby="titlos-akyrosis">
+        <section class="panel" aria-labelledby="titlos-akyrosis">
       <h2 id="titlos-akyrosis">Ακύρωση κράτησης</h2>
       <form id="forma-akyrosis" novalidate>
-        <label for="akyrosi-kodikos">Κωδικός κράτησης</label>
-        <input id="akyrosi-kodikos" name="kodikos" type="text" placeholder="π.χ. ΚΡ-4821" autocomplete="off" required>
-
-        <label for="akyrosi-email">Email της κράτησης</label>
-        <input id="akyrosi-email" name="email" type="email" autocomplete="email" required>
-
+        <div class="pedio">
+          <label for="akyrosi-kodikos">Κωδικός κράτησης</label>
+          <input type="text" id="akyrosi-kodikos" name="code" placeholder="π.χ. ΚΡ-4821" required aria-describedby="akyrosi-kodikos-sfalma">
+          <p id="akyrosi-kodikos-sfalma" class="sfalma-pediou"></p>
+        </div>
+        <div class="pedio">
+          <label for="akyrosi-email">Email της κράτησης</label>
+          <input type="email" id="akyrosi-email" name="email" autocomplete="email" required aria-describedby="akyrosi-email-sfalma">
+          <p id="akyrosi-email-sfalma" class="sfalma-pediou"></p>
+        </div>
         <button type="submit" class="koumpi">Ακύρωση κράτησης</button>
       </form>
       <p id="minima-akyrosis" class="minima" role="status"></p>
     </section>
-
+        <section class="panel" aria-labelledby="titlos-allagis">
+      <h2 id="titlos-allagis">Αλλαγή ημέρας ή ώρας</h2>
+      <form id="forma-allagis" novalidate>
+        <div class="pedio">
+          <label for="allagi-kodikos">Κωδικός κράτησης</label>
+          <input type="text" id="allagi-kodikos" name="code" placeholder="π.χ. ΚΡ-4821" required aria-describedby="allagi-kodikos-sfalma">
+          <p id="allagi-kodikos-sfalma" class="sfalma-pediou"></p>
+        </div>
+        <div class="pedio">
+          <label for="allagi-email">Email της κράτησης</label>
+          <input type="email" id="allagi-email" name="email" autocomplete="email" required aria-describedby="allagi-email-sfalma">
+          <p id="allagi-email-sfalma" class="sfalma-pediou"></p>
+        </div>
+        <div class="pedio">
+          <label for="allagi-imera">Νέα ημερομηνία</label>
+          <input type="date" id="allagi-imera" name="date" required aria-describedby="allagi-imera-sfalma">
+          <p id="allagi-imera-sfalma" class="sfalma-pediou"></p>
+        </div>
+        <div class="pedio">
+          <label for="allagi-ora">Νέα ώρα</label>
+          <select id="allagi-ora" name="time">
+            <option>09:00</option>
+            <option>10:00</option>
+            <option>11:00</option>
+            <option>12:00</option>
+            <option>13:00</option>
+            <option>14:00</option>
+            <option>15:00</option>
+            <option>16:00</option>
+          </select>
+        </div>
+        <button type="submit" class="koumpi">Αλλαγή κράτησης</button>
+      </form>
+      <p id="minima-allagis" class="minima" role="status"></p>
+    </section>
   </main>
 
   <footer class="ypo">
